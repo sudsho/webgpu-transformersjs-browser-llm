@@ -1,0 +1,10 @@
+HIPAA FAQ (stub, fictional, for local testing)
+
+Q: What kind of information does HIPAA protect?
+A: HIPAA protects individually identifiable health information held or transmitted by a covered entity or its business associate, in any form or medium, whether electronic, paper, or oral. This includes past, present, or future health conditions, care received, and payment for care.
+
+Q: Does HIPAA apply to information a user enters into a web browser?
+A: HIPAA applies to covered entities and their business associates. A browser application that processes personal health information without transmitting it to a covered entity, and without acting as a business associate, is not itself a HIPAA-regulated system. The obligations attach to the entities, not to the tools they use. Local processing that never leaves the user's device sidesteps many transmission concerns entirely, but does not create a HIPAA exemption for the underlying use.
+
+Q: What is a business associate agreement?
+A: A business associate agreement is a written contract between a covered entity and a vendor that receives protected health information in the course of providing services. It sets out permitted uses, safeguards, and breach notification duties.

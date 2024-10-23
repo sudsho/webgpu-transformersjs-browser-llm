@@ -1,0 +1,7 @@
+Residential Lease Agreement (stub, fictional, for local testing)
+
+Section 3. Rent. Tenant shall pay to Landlord monthly rent in the amount of $1,850.00, due on the first day of each month. Rent not received by the fifth day of the month is subject to a late fee of five percent of the monthly rent. Rent shall be paid by ACH transfer to the account designated by Landlord in writing.
+
+Section 4. Security Deposit. Tenant has deposited with Landlord the sum of $1,850.00 as security for the performance of Tenant's obligations under this Lease. Landlord shall hold the deposit in a segregated non-interest-bearing account. Within thirty days after the end of the tenancy, Landlord shall return the deposit less any lawful deductions, with an itemized statement.
+
+Section 5. Term. The initial term of this Lease is twelve months, commencing on the first day of the first full month following execution and ending twelve months later. Upon expiration of the initial term, the Lease shall convert to a month-to-month tenancy on the same terms unless either party gives thirty days written notice of termination.
