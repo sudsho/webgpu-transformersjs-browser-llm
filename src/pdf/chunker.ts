@@ -42,7 +42,10 @@ export function chunkPdf(pdf: IngestedPdf, opts: Partial<ChunkOptions> = {}): Ch
         text: slice.join(' '),
       });
       if (end === words.length) break;
-      start = end - overlapWords;
+      const next = end - overlapWords;
+      // guard against pathological overlap that would loop forever on tiny
+      // targetTokens configurations.
+      start = next > start ? next : start + 1;
     }
   }
   return chunks;
