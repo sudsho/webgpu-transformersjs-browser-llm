@@ -63,6 +63,16 @@ export class VectorIndex<M> {
     this.entries = [];
     this.dim = null;
   }
+
+  // remove entries whose id starts with the given prefix. Used to drop
+  // every chunk belonging to a file when the user removes that file from
+  // the loaded set.
+  removeByPrefix(prefix: string): number {
+    const before = this.entries.length;
+    this.entries = this.entries.filter((e) => !e.id.startsWith(prefix));
+    if (this.entries.length === 0) this.dim = null;
+    return before - this.entries.length;
+  }
 }
 
 export function dot(a: Float32Array, b: Float32Array): number {

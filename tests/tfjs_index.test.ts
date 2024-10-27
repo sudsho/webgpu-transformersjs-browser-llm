@@ -55,6 +55,16 @@ describe('VectorIndex', () => {
     expect(hits[0].meta).toBe(1);
   });
 
+  it('removeByPrefix drops matching entries and reports the count', () => {
+    const idx = new VectorIndex<null>();
+    idx.add('a.pdf::1::0', vec(1, 0), null);
+    idx.add('a.pdf::2::0', vec(0, 1), null);
+    idx.add('b.pdf::1::0', vec(1, 1), null);
+    const dropped = idx.removeByPrefix('a.pdf::');
+    expect(dropped).toBe(2);
+    expect(idx.size()).toBe(1);
+  });
+
   it('renormalizes obviously-non-unit inputs', () => {
     const idx = new VectorIndex<null>();
     // deliberately not normalized
