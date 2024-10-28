@@ -57,6 +57,7 @@ self.addEventListener('message', async (ev: MessageEvent<InMsg>) => {
       post({ type: 'generate:result', id: msg.id, text });
       return;
     }
+    post({ type: 'error', message: `unknown message: ${(msg as { type: string }).type}` });
   } catch (e) {
     post({
       type: 'error',
