@@ -2,7 +2,7 @@
 
 Local-only in-browser LLM Q&A over your own PDFs. transformers.js 3.x + WebGPU on the client, pdf.js for ingest, a small in-memory vector index for retrieval, Phi-3-mini int4 for generation. **Nothing leaves the tab.**
 
-Live demo: TBD (deploy to a static host with COOP/COEP headers; see `docs/webgpu_notes.md`).
+Live demo: <https://sudsho.github.io/webgpu-transformersjs-browser-llm/> (placeholder; deploy to any static host with COOP/COEP headers; see `docs/webgpu_notes.md`).
 
 ## Why
 
