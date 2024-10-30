@@ -118,3 +118,13 @@ export function _resetCachesForTest(): void {
   cachedEmbedder = null;
   cachedLlm = null;
 }
+
+// Convenience for the UI: hint at what the first-load download will be.
+// Numbers are the packed sizes we have measured for the default model ids.
+export function estimatedDownloadBytes(ids: ModelIds = DEFAULT_MODELS): number {
+  const base: Record<string, number> = {
+    'Xenova/all-MiniLM-L6-v2': 25 * 1024 * 1024,
+    'Xenova/Phi-3-mini-4k-instruct-onnx-web': 1400 * 1024 * 1024,
+  };
+  return (base[ids.embedderId] ?? 0) + (base[ids.llmId] ?? 0);
+}
