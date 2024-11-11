@@ -1,16 +1,18 @@
 # webgpu-transformersjs-browser-llm
 
-Local-only in-browser LLM Q&A over your own PDFs. transformers.js 3.x + WebGPU on the client, pdf.js for ingest, a small in-memory vector index for retrieval, Phi-3-mini int4 for generation. **Nothing leaves the tab.**
+Notes and a code sketch for a local-only in-browser LLM Q&A stack: transformers.js on WebGPU for embeddings and generation, pdf.js for ingest, a small in-memory cosine index for retrieval. Design study, not a runnable app in this checkout.
 
-Live demo: <https://sudsho.github.io/webgpu-transformersjs-browser-llm/> (placeholder; deploy to any static host with COOP/COEP headers; see `docs/webgpu_notes.md`).
+## Status
 
-## Why
+This is a design sketch, not a working app. The Vite entry HTML is not wired to the src tree, `tsc -b` currently fails on missing WebGPU type declarations, and the LLM model id in `src/model/loader.ts` was picked from a repo name that does not exist on Hugging Face. Nothing in this repo has been benchmarked; there are no run artifacts. Read it as prose + reference code for the pipeline shape, not as something you can `npm run dev`.
 
-Certain content categories cannot legally or contractually be shipped to a hosted LLM API. Medical records, sealed court filings, unredacted financial statements, and internal HR complaints all share that constraint. A hosted RAG stack is easy to build; a hosted RAG stack that satisfies HIPAA, HITRUST, or a bank's model-risk policy is not.
+## Motivation
 
-This project takes the other route: run the whole pipeline inside one browser tab. The user drops in PDFs, the browser extracts text, embeds chunks, retrieves top-k, and generates answers with an int4 quantized Phi-3-mini on WebGPU. No server. No egress. If the tab is closed, the data is gone.
+Some content categories cannot legally or contractually be shipped to a hosted LLM API. Medical records, sealed court filings, unredacted financial statements, and internal HR complaints all share that constraint. A hosted RAG stack is easy to build; a hosted RAG stack that satisfies HIPAA, HITRUST, or a bank's model-risk policy is not.
 
-## Architecture
+The alternative sketched here is to run the whole pipeline inside one browser tab. The user drops in PDFs, the browser extracts text, embeds chunks, retrieves top-k, and generates answers with an int4 quantized small model on WebGPU. No server. No egress.
+
+## Architecture (as sketched)
 
 ```
    +--------------+     +--------------+     +---------------+
@@ -33,10 +35,9 @@ This project takes the other route: run the whole pipeline inside one browser ta
 - **Ingest**: `pdfjs-dist` 4.7 extracts text page-by-page from a `File` object.
 - **Chunk**: word-based chunker with a target of ~220 tokens and 40-token overlap. Chunk ids encode `(fileName, page, offset)` so retrieval hits can be shown as clickable citations.
 - **Embed**: `Xenova/all-MiniLM-L6-v2` via transformers.js `feature-extraction` pipeline, WebGPU preferred, wasm SIMD fallback. Vectors L2-normalized.
-- **Retrieve**: in-memory cosine index (`src/vector/tfjs_index.ts`), no external DB, no IndexedDB. Deduplicated to at most one hit per `(file, page)` pair.
-- **Generate**: `Xenova/Phi-3-mini-4k-instruct-onnx-web` int4 via transformers.js `text-generation` pipeline. Chat template inlined for testability.
+- **Retrieve**: in-memory cosine index, no external DB, no IndexedDB. Deduplicated to at most one hit per `(file, page)` pair.
+- **Generate**: intended target was int4 Phi-3-mini via transformers.js `text-generation`. The default id in `loader.ts` points at a Hugging Face repo name that does not resolve; a real deployment would pin a known-good id such as `Xenova/Phi-3-mini-4k-instruct` or `microsoft/Phi-3-mini-4k-instruct-onnx-web`.
 - **Isolation**: a dedicated Web Worker owns the pipelines so shader compilation and wasm allocation do not stall the UI.
-- **Cache**: model weights parked in OPFS so first visit downloads, subsequent visits skip the download.
 
 ## Layout
 
@@ -50,7 +51,6 @@ src/
   model/webgpu_detect.ts capability probe + fallback
   pdf/ingest.ts          pdf.js text extraction
   pdf/chunker.ts         chunking (pure)
-  storage/opfs_cache.ts  model weight cache in OPFS
   vector/tfjs_index.ts   in-memory cosine index (pure)
   workers/model.worker.ts owns transformers.js pipelines
 tests/
@@ -62,70 +62,39 @@ docs/
   architecture.md
   webgpu_notes.md
   privacy.md
-  memory_budget.md
-  browser_support_matrix.md
-samples/
-  hipaa_faq_stub.txt
-  lease_snippet_stub.txt
-public/index.html
-Dockerfile               optional preview image
-serve.json               COOP/COEP for `serve`
-Makefile                 dev / build / preview / test
-ci/test.yml.example      CI template (not activated)
+public/index.html        (currently in public/, not wired as the Vite entry)
 ```
 
-## Setup
+## What actually works today
 
-```
-npm install
-npm run dev        # http://localhost:5173
-```
+The pure logic modules and their unit tests are the runnable part of the repo:
 
-Or via make:
+- `src/pdf/chunker.ts` and `tests/chunker.test.ts`
+- `src/chat/rag.ts` and `tests/rag.test.ts` (prompt building, citation dedupe, answer tidy)
+- `src/vector/tfjs_index.ts` and `tests/tfjs_index.test.ts` (cosine index over L2-normalized vectors)
+- `src/model/webgpu_detect.ts` and `tests/webgpu_detect.test.ts` (capability probe)
 
-```
-make dev
-make test
-make build
-make preview
-```
+Running `npx vitest run` from a clean install exercises those. The React app, the Web Worker, and the model pipelines are not covered because they need a real WebGPU device or an ONNX runtime wasm bundle to be meaningful, and the entry HTML for Vite is not in the expected location so `vite build` will not produce a bundle without that fix.
 
-## Deploy
+## Deployment considerations (for a future working version)
 
-Any static host works, provided you can set two response headers:
+Whatever static host serves the app has to be able to set:
 
 ```
 Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-These are required for SharedArrayBuffer, which is required for threaded wasm, which is required for the wasm fallback to be useful. See `docs/webgpu_notes.md` for host-specific instructions.
+These are required for SharedArrayBuffer, which is required for threaded wasm, which is required for the wasm fallback to be useful. GitHub Pages cannot set these directly; a CDN or proxy layer is needed. See `docs/webgpu_notes.md`.
 
-For a container preview:
+## Caveats you would still hit even with the entry HTML fixed
 
-```
-make docker
-docker run -p 3000:3000 webgpu-browser-llm:local
-```
-
-## Caveats
-
-Read these before evaluating output quality.
-
-- **First visit is slow.** Model weights are ~1.4 GB packed. Progress is shown in the status line. Subsequent visits load from OPFS.
-- **Small model.** Phi-3-mini is very good for its size but is not GPT-4. Expect confident-sounding wrong answers on adversarial questions. The prompt tries to force citations and abstention on missing sources; the model does not always comply.
+- **First visit is slow.** Model weights for a 3.8B int4 model are on the order of ~1 GB packed.
+- **Small model.** Phi-3-mini is very good for its size but is not GPT-4. Expect confident-sounding wrong answers on adversarial questions.
 - **GPU memory.** Devices with less than ~4 GB dedicated VRAM often fail to allocate the KV cache for long contexts. Reduce max new tokens or use a smaller model (Qwen2.5-0.5B, Llama-3.2-1B).
 - **Scanned PDFs.** No OCR. If your PDF is a scan, pdf.js will return no text. Run it through an OCR pass first.
-- **Browser support.** Chromium-family desktop is the primary target as of Oct 2024. Firefox uses the wasm fallback. Safari 18 works with the WebGPU flag on. See `docs/browser_support_matrix.md`.
-- **No fine-tuning.** This app takes the shipped Phi-3-mini as-is. Improving retrieval quality with domain-specific fine-tuning is out of scope.
-
-## Testing
-
-```
-npm test
-```
-
-vitest runs the unit tests for chunker, vector index, prompt builder, and WebGPU detection fallback. The tests do not touch the model runtime; the worker and the transformers.js pipelines are intentionally excluded from unit coverage because they require a real WebGPU device or an ORT wasm bundle to be meaningful.
+- **Browser support.** Chromium-family desktop was the primary target. Firefox needs the wasm fallback. Safari needs a WebGPU flag.
+- **No fine-tuning.** Improving retrieval quality with domain-specific fine-tuning is out of scope.
 
 ## License
 

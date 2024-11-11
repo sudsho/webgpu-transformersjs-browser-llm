@@ -17,7 +17,6 @@ type OutMsg =
   | { type: 'ready'; report: WebGpuReport; embedderDim: number }
   | { type: 'embed:result'; id: string; vectors: Float32Array[] }
   | { type: 'generate:result'; id: string; text: string }
-  | { type: 'generate:token'; id: string; piece: string }
   | { type: 'error'; id?: string; message: string };
 
 let embedder: Embedder | null = null;
@@ -52,7 +51,6 @@ self.addEventListener('message', async (ev: MessageEvent<InMsg>) => {
       await ensureReady();
       const text = await llm!.generate(msg.prompt, {
         maxNewTokens: msg.maxNewTokens,
-        onToken: (piece) => post({ type: 'generate:token', id: msg.id, piece }),
       });
       post({ type: 'generate:result', id: msg.id, text });
       return;

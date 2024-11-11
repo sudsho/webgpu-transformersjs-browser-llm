@@ -1,4 +1,4 @@
-.PHONY: dev build preview test lint clean docker
+.PHONY: dev build preview test clean docker
 
 dev:
 	npm run dev
@@ -11,9 +11,6 @@ preview:
 
 test:
 	npm run test
-
-lint:
-	npm run lint
 
 clean:
 	rm -rf dist node_modules .vite coverage

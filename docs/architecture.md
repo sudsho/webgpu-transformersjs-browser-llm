@@ -1,6 +1,6 @@
 # Architecture
 
-Everything runs in one browser tab. There is no backend. The high-level flow:
+Design sketch. Everything is intended to run in one browser tab. There is no backend.
 
 ```
    +--------------+     +--------------+     +---------------+
@@ -24,7 +24,6 @@ Ownership boundaries:
 
 - Main thread: React tree, file input, chat UI, vector index (fast enough in JS).
 - Web Worker: transformers.js pipeline calls. Owns the ONNX runtime session and the WebGPU device so shader compilation does not block the UI.
-- OPFS: caches downloaded model weights across visits.
 
 Retrieval:
 
@@ -34,6 +33,6 @@ Retrieval:
 
 Generation:
 
-- Phi-3-mini-4k-instruct in int4, Xenova ONNX web build.
+- Intended target: an int4 Phi-3-mini class model exposed via transformers.js `text-generation`. The default model id in `loader.ts` was picked from a repo name that does not resolve on Hugging Face; a real deployment would pin a known-good id.
 - WebGPU when available. Wasm SIMD fallback otherwise (much slower).
 - Prompt built with the phi chat template inline so it is unit-testable.

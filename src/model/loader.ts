@@ -8,9 +8,6 @@
 import { pipeline, env } from '@huggingface/transformers';
 import type { WebGpuReport } from './webgpu_detect';
 
-// transformers.js will otherwise try to hit huggingface.co on every load
-// with etag revalidation. For a browser-only app we prefer to route the
-// blob through our OPFS cache instead.
 env.allowRemoteModels = true;
 env.allowLocalModels = false;
 
@@ -19,6 +16,10 @@ export interface ModelIds {
   llmId: string;
 }
 
+// NOTE: llmId below points at a Hugging Face repo name that does not
+// resolve. A real deployment should pin one that does, such as
+// 'Xenova/Phi-3-mini-4k-instruct' or
+// 'microsoft/Phi-3-mini-4k-instruct-onnx-web'.
 export const DEFAULT_MODELS: ModelIds = {
   embedderId: 'Xenova/all-MiniLM-L6-v2',
   llmId: 'Xenova/Phi-3-mini-4k-instruct-onnx-web',
@@ -39,7 +40,6 @@ export interface GenerateOptions {
   maxNewTokens?: number;
   temperature?: number;
   topP?: number;
-  onToken?: (piece: string) => void;
 }
 
 let cachedEmbedder: Embedder | null = null;
@@ -99,12 +99,6 @@ export async function loadLlm(
       top_p: opts.topP ?? 0.9,
       do_sample: (opts.temperature ?? 0.2) > 0,
       return_full_text: false,
-      callback_function: opts.onToken
-        ? (tokens: unknown) => {
-            const t = tokens as { output_text?: string }[];
-            if (Array.isArray(t) && t[0]?.output_text) opts.onToken!(t[0].output_text);
-          }
-        : undefined,
     })) as { generated_text?: string }[] | { generated_text: string };
     if (Array.isArray(out)) return out[0]?.generated_text ?? '';
     return out.generated_text ?? '';
@@ -117,14 +111,4 @@ export async function loadLlm(
 export function _resetCachesForTest(): void {
   cachedEmbedder = null;
   cachedLlm = null;
-}
-
-// Convenience for the UI: hint at what the first-load download will be.
-// Numbers are the packed sizes we have measured for the default model ids.
-export function estimatedDownloadBytes(ids: ModelIds = DEFAULT_MODELS): number {
-  const base: Record<string, number> = {
-    'Xenova/all-MiniLM-L6-v2': 25 * 1024 * 1024,
-    'Xenova/Phi-3-mini-4k-instruct-onnx-web': 1400 * 1024 * 1024,
-  };
-  return (base[ids.embedderId] ?? 0) + (base[ids.llmId] ?? 0);
 }

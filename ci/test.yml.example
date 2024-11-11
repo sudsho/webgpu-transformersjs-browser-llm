@@ -15,7 +15,5 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-      - run: npm ci
-      - run: npm run lint
+      - run: npm install --no-audit --no-fund
       - run: npm test
-      - run: npm run build

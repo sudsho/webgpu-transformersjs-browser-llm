@@ -1,20 +1,19 @@
 # Browser support matrix
 
-Tested Oct 2024. "Works" means the model loads and produces coherent output on a 10-page test PDF.
+This is what the design targeted. Nothing here has been benchmarked in this repo; there are no run artifacts or timings to quote.
 
-| Browser | Version | WebGPU | OPFS | Result |
-|---------|---------|--------|------|--------|
-| Chrome (desktop) | 129 | yes | yes | works, ~18 tok/s on M2 Air |
-| Chrome (Android) | 129 | yes (flag) | yes | works on Pixel 8, ~6 tok/s |
-| Edge (desktop) | 129 | yes | yes | works, similar to Chrome |
-| Safari | 18.0 | experimental | yes | works with WebGPU feature flag on; wasm fallback otherwise |
-| Firefox (desktop) | 131 | Nightly only | yes | wasm fallback only, ~3 tok/s |
-| Firefox (Android) | 131 | no | partial | not recommended |
-| Samsung Internet | 26 | no | yes | wasm fallback |
+Rough support expectations for the intended stack (transformers.js + WebGPU + wasm SIMD fallback):
 
-## Known issues
+- **Chromium desktop (Chrome, Edge)**: primary target. WebGPU is on by default in current versions.
+- **Chromium on Android**: WebGPU behind a flag on older builds; on by default in newer ones.
+- **Safari 18+ desktop**: WebGPU behind an experimental feature flag.
+- **Firefox desktop**: WebGPU in Nightly only. Stable falls back to wasm.
+- **Firefox on Android**: no WebGPU; wasm fallback only.
+- **Samsung Internet**: no WebGPU; wasm fallback only.
 
-- Chrome on Linux with Mesa less than 24.x sometimes reports a WebGPU adapter but fails `requestDevice`. The app detects this and downgrades to wasm-simd.
-- Safari 18 Tech Preview 200-ish had a hang on FP16 matmul; forcing fp32 works but is much slower. If you hit this, set the embedder `dtype` to `fp32` in `model/loader.ts`.
-- iPad Safari 17 does not have enough GPU memory for Phi-3-mini in most cases. A smaller model (Qwen2.5-0.5B, Llama-3.2-1B) fits.
+## Known issue patterns to expect
+
+- Chrome on Linux with older Mesa sometimes reports a WebGPU adapter but fails `requestDevice`. The intended design detects this in `webgpu_detect.ts` and downgrades to wasm-simd.
+- Older Safari Tech Preview builds hung on FP16 matmul; forcing fp32 works but is slower. The embedder `dtype` in `model/loader.ts` is where you would change it.
+- iPad Safari on older versions does not have enough GPU memory for a ~4B int4 model. A smaller model (Qwen2.5-0.5B, Llama-3.2-1B) is the fallback.
 - Any browser without SharedArrayBuffer cannot use the multithreaded wasm build, which halves fallback throughput. This is a COOP/COEP hosting issue, not a browser bug.

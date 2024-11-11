@@ -1,8 +1,7 @@
 // PDF text extraction via pdf.js. Runs entirely in the browser: the file
 // bytes are read from a File / ArrayBuffer, decoded page by page, and no
-// network round trip happens. We deliberately do not use pdf.js's built-in
-// worker URL from a CDN; the app copies the worker into public/ and loads it
-// from same-origin.
+// network round trip happens. The pdf.js worker is resolved via a Vite
+// ?url import from node_modules and served same-origin.
 
 import * as pdfjs from 'pdfjs-dist';
 
